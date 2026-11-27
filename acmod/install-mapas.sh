@@ -79,7 +79,9 @@ fi
   echo "-oWelcome to CubeForge Map Lab! How to build:\\n\\f21) \\f0/coop lab_blank \\f2(empty map) or /coop lab_complex\\n\\f22) Press \\f0E \\f2to start editing\\n\\f23) Save: \\f0/savemap name \\f2then \\f0/sendmap name\\n\\f2Private: \\f0/mastermode 1  \\f3Respect others' work"
   echo "-c8"
   echo "-f$PORT"
-  echo "-mms.cubers.net"
+  # Fora da lista pública de servidores: quem quiser entrar usa /connect IP 28771.
+  # Assim o servidor de edição aberta não arrisca o IP dos outros servidores no masterserver.
+  echo "-mlocalhost"
   echo "-McruD"
   echo "-PfkbpmasrcDeptwx"
   echo "-Z200"
@@ -134,7 +136,8 @@ if asac systemctl --user is-active --quiet ac-mapas.service; then
 else
   echo "O Map Lab não ligou. Veja: tail -30 $DEST/logs/console.log"
 fi
-if [ -z "$KEYLINE" ]; then
+echo "O Map Lab não aparece na lista de servidores do jogo. Para entrar: /connect $(hostname -I | awk '{print $1}') $PORT"
+if false; then
   echo "Falta a chave própria dele: no jogo digite /authkey new maplab, copie a chave e cole no painel"
   echo "(selecione Map Lab > Configurações). Não use a mesma chave do Public ou do Inter Pro."
 fi
