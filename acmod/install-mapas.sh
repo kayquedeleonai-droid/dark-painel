@@ -105,14 +105,17 @@ mkdir -p "$UNITDIR"
 cat > "$UNITDIR/ac-mapas.service" <<'EOF'
 [Unit]
 Description=Servidor AssaultCube (CubeForge Map Lab)
+# Se cair 5 vezes em 1 hora, para de religar (evita registrar sem parar no masterserver)
+StartLimitIntervalSec=3600
+StartLimitBurst=5
 
 [Service]
 WorkingDirectory=%h/mapas
 ExecStart=/usr/bin/stdbuf -oL -eL %h/mapas/server.sh
 StandardOutput=truncate:%h/mapas/logs/console.log
 StandardError=inherit
-Restart=always
-RestartSec=5
+Restart=on-failure
+RestartSec=60
 
 [Install]
 WantedBy=default.target

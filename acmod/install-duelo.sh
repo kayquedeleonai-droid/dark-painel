@@ -93,14 +93,17 @@ mkdir -p "$UNITDIR"
 cat > "$UNITDIR/$SERVICE.service" <<EOF
 [Unit]
 Description=Servidor AssaultCube (CubeForge $TAG)
+# Se cair 5 vezes em 1 hora, para de religar (evita registrar sem parar no masterserver)
+StartLimitIntervalSec=3600
+StartLimitBurst=5
 
 [Service]
 WorkingDirectory=%h/$ID
 ExecStart=/usr/bin/stdbuf -oL -eL %h/$ID/server.sh
 StandardOutput=truncate:%h/$ID/logs/console.log
 StandardError=inherit
-Restart=always
-RestartSec=5
+Restart=on-failure
+RestartSec=60
 
 [Install]
 WantedBy=default.target
