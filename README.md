@@ -24,7 +24,7 @@ sudo -u ac XDG_RUNTIME_DIR=/run/user/$(id -u ac) systemctl --user restart ac-ser
 sudo -u ac XDG_RUNTIME_DIR=/run/user/$(id -u ac) systemctl --user restart ac-painel   # reinicia o painel
 ```
 
-Para trocar a senha do painel: apague `/home/ac/painel/config.json` e rode o instalador de novo.
+Para trocar a senha do painel, rode como root na VPS: `bash /home/ac/painel/trocar-senha.sh` (vale na hora e libera bloqueios).
 
 ## Site público
 

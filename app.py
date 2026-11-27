@@ -79,6 +79,7 @@ SENDMAP = {"todos": "cruD", "admins": "CURD"}
 
 with open(CFG_PATH) as f:
     CFG = json.load(f)
+_CFG_LOADED_MTIME = os.path.getmtime(CFG_PATH)
 
 app = Flask(__name__)
 app.secret_key = CFG["secret_key"]
@@ -238,8 +239,42 @@ def log_status():
 
 # ----------------------------------------------------------- login e segurança
 
-FAILS = {}  # ip -> [tentativas, bloqueado_ate]
-MAX_FAILS, BLOCK_SECS = 5, 15 * 60
+FAILS = {}  # ip -> [tentativas, bloqueado_ate, ultima_tentativa]
+FREE_TRIES = 5          # erros permitidos antes da primeira espera
+FORGET_SECS = 30 * 60   # sem tentar por 30 min, a contagem zera
+
+
+def wait_secs(count):
+    """Espera crescente: 5 erros = 1 min, 10 = 5 min, 15 ou mais = 15 min."""
+    if count < FREE_TRIES:
+        return 0
+    if count < 2 * FREE_TRIES:
+        return 60
+    if count < 3 * FREE_TRIES:
+        return 5 * 60
+    return 15 * 60
+
+
+_cfg_mtime = [_CFG_LOADED_MTIME]
+
+
+def refresh_login_cfg():
+    """Relê o config.json se ele mudou (senha trocada na VPS vale na hora, sem
+    reiniciar o painel). Trocar a senha também libera todos os bloqueios."""
+    try:
+        mt = os.path.getmtime(CFG_PATH)
+    except OSError:
+        return
+    if mt != _cfg_mtime[0]:
+        try:
+            with open(CFG_PATH) as f:
+                new = json.load(f)
+        except (OSError, ValueError):
+            return
+        if _cfg_mtime[0] and new.get("password_hash") != CFG.get("password_hash"):
+            FAILS.clear()
+        CFG.update({k: new[k] for k in ("username", "password_hash") if k in new})
+        _cfg_mtime[0] = mt
 
 
 def login_required(view):
@@ -298,15 +333,21 @@ def client_ip():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    refresh_login_cfg()
     ip = client_ip()
-    count, until = FAILS.get(ip, [0, 0])
-    if until > time.time():
-        mins = int((until - time.time()) // 60) + 1
-        return render_template("login.html", error=f"Muitas tentativas. Tente de novo em {mins} min."), 429
+    now = time.time()
+    count, until, last = FAILS.get(ip) or [0, 0, 0]
+    if count and now - last > FORGET_SECS:
+        FAILS.pop(ip, None)
+        count, until = 0, 0
+    if until > now:
+        secs = int(until - now) + 1
+        espera = f"{secs} s" if secs < 60 else f"{secs // 60 + (1 if secs % 60 else 0)} min"
+        return render_template("login.html", error=f"Muitas tentativas. Tente de novo em {espera}."), 429
     if request.method == "POST":
-        user = request.form.get("user", "")
+        user = request.form.get("user", "").strip()
         pwd = request.form.get("password", "")
-        ok_user = hmac.compare_digest(user, CFG["username"])
+        ok_user = hmac.compare_digest(user.lower(), CFG["username"].strip().lower())
         ok_pwd = check_password_hash(CFG["password_hash"], pwd)
         if ok_user and ok_pwd:
             FAILS.pop(ip, None)
@@ -316,9 +357,14 @@ def login():
             session["csrf"] = secrets.token_hex(16)
             return redirect(url_for("index"))
         count += 1
-        FAILS[ip] = [count, time.time() + BLOCK_SECS if count >= MAX_FAILS else 0]
+        wait = wait_secs(count)
+        FAILS[ip] = [count, now + wait if wait else 0, now]
         time.sleep(1)
-        return render_template("login.html", error="Usuário ou senha incorretos."), 401
+        if wait:
+            msg = f"Usuário ou senha incorretos. Aguarde {wait // 60} min para tentar de novo."
+        else:
+            msg = f"Usuário ou senha incorretos. Restam {FREE_TRIES - count} tentativa(s) antes de uma pausa."
+        return render_template("login.html", error=msg), 401
     return render_template("login.html")
 
 
