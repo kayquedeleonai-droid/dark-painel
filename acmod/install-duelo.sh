@@ -93,9 +93,9 @@ mkdir -p "$UNITDIR"
 cat > "$UNITDIR/$SERVICE.service" <<EOF
 [Unit]
 Description=Servidor AssaultCube (CubeForge $TAG)
-# Se cair 5 vezes em 1 hora, para de religar (evita registrar sem parar no masterserver)
+# Se ligar mais de 20 vezes em 1 hora, para de religar sozinho (evita registrar sem parar no masterserver)
 StartLimitIntervalSec=3600
-StartLimitBurst=5
+StartLimitBurst=20
 
 [Service]
 WorkingDirectory=%h/$ID

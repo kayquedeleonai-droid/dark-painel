@@ -114,6 +114,10 @@ def write_lines(path, lines):
 def svc(action, service=None):
     if DEMO:
         return subprocess.CompletedProcess([], 0, "active\n", "")
+    if action in ("start", "restart"):
+        # religar pelo painel sempre funciona, mesmo depois do limite de religadas automáticas
+        subprocess.run(["systemctl", "--user", "reset-failed", service or cur()["service"]],
+                       capture_output=True, text=True, timeout=30)
     return subprocess.run(["systemctl", "--user", action, service or cur()["service"]],
                           capture_output=True, text=True, timeout=30)
 
