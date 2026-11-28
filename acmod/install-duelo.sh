@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cria os servidores CubeForge 2VS2 e 1VS1 (CTF, mesma rotação e mapas do Public, servidor ORIGINAL).
+# Cria os servidores AC BROS 1VS1, 2VS2 e 3VS3 (CTF, mesma rotação e mapas do Public, servidor ORIGINAL).
 # Uso, como root na VPS:
 #   bash /home/ac/painel/acmod/install-duelo.sh 2v2           # cria (ou reconfigura) o 2VS2, porta 28775, 4 jogadores
 #   bash /home/ac/painel/acmod/install-duelo.sh 1v1           # cria (ou reconfigura) o 1VS1, porta 28779, 2 jogadores
@@ -78,9 +78,9 @@ if [ -f "$DEST/config/servercmdline.txt" ]; then
   KEYLINE="$(grep -E '^-Y' "$DEST/config/servercmdline.txt" | grep -v 'AAAAAAAA' | head -1 || true)"
 fi
 {
-  echo "// CubeForge $TAG: configurado pelo painel"
-  printf '%s\n' "-n\\f3CUBE\\f5FORGE \\f3$TAG\\f2 \\f5| \\f2CTF \\f5| \\f324\\f2/\\f37"
-  printf '%s\n' "-oWelcome to \\f3CUBE\\f5FORGE \\f3$TAG\\f2! CTF, $TXT. Teams are balanced automatically.\\n\\f2Good luck and have fun!"
+  echo "// AC BROS $TAG: configurado pelo painel"
+  printf '%s\n' "-n\\f3AC \\f2BROS \\f5$TAG  \\f024/7 \\f1NY"
+  printf '%s\n' "-oWelcome to \\f3AC \\f2BROS \\f5$TAG\\f2! CTF, $TXT. Play fair, respect everyone and have fun. GG!"
   echo "-c$MAX"
   echo "-f$PORT"
   echo "-mms.cubers.net"
@@ -92,7 +92,7 @@ say "Criando o serviço $SERVICE"
 mkdir -p "$UNITDIR"
 cat > "$UNITDIR/$SERVICE.service" <<EOF
 [Unit]
-Description=Servidor AssaultCube (CubeForge $TAG)
+Description=Servidor AssaultCube (AC BROS $TAG)
 # Se ligar mais de 20 vezes em 1 hora, para de religar sozinho (evita registrar sem parar no masterserver)
 StartLimitIntervalSec=3600
 StartLimitBurst=20
