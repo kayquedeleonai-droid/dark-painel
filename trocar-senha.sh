@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Troca a senha do painel (o usuário continua o mesmo). Vale na hora, sem reiniciar,
+# Troca o usuário (opcional) e a senha do painel. Vale na hora, sem reiniciar,
 # e libera qualquer bloqueio por tentativas erradas.
 # Uso, como root na VPS:  bash /home/ac/painel/trocar-senha.sh
 set -euo pipefail
@@ -11,7 +11,10 @@ import getpass, json, os
 from werkzeug.security import generate_password_hash
 p = os.environ["CFG"]
 c = json.load(open(p))
-print("Usuário do painel:", c["username"])
+print("Usuário atual do painel:", c["username"])
+u = input("Novo nome de usuário (Enter para manter " + c["username"] + "): ").strip()
+if u:
+    c["username"] = u
 while True:
     a = getpass.getpass("Nova senha (mínimo 10 caracteres, não aparece na tela): ")
     b = getpass.getpass("Repita a senha: ")
