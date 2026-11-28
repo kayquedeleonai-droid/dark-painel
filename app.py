@@ -1,4 +1,4 @@
-"""Painel web do servidor AssaultCube (CubeForge).
+"""Painel web do servidor AssaultCube (AC BROS).
 
 Roda como o usuário `ac` e controla o servidor do jogo por systemd (--user).
 """
