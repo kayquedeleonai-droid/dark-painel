@@ -98,7 +98,8 @@ fi
 
 PRO="$ACHOME/pro"
 PRO_PORT=28767
-if [ ! -f "$PRO/server.sh" ]; then
+# O Inter Pro só é criado se pedido: COM_PRO=1 bash install.sh
+if [ ! -f "$PRO/server.sh" ] && [ "${COM_PRO:-0}" = 1 ]; then
   say "Criando o segundo servidor (CubeForge | Inter Pro) em $PRO"
   mkdir -p "$PRO"
   TMPF="$(mktemp --suffix=.tar.bz2)"
@@ -146,12 +147,14 @@ chown -R "$ACUSER:$ACUSER" "$ACHOME/.config"
 loginctl enable-linger "$ACUSER"
 for _ in $(seq 1 20); do [ -S "/run/user/$ACUID/bus" ] && break; sleep 0.5; done
 asac systemctl --user daemon-reload
-asac systemctl --user enable ac-server.service ac-pro.service ac-painel.service >/dev/null 2>&1
-asac systemctl --user restart ac-server.service ac-pro.service ac-painel.service
+UNITS="ac-server.service ac-painel.service"
+[ -f "$PRO/server.sh" ] && UNITS="$UNITS ac-pro.service"
+asac systemctl --user enable $UNITS >/dev/null 2>&1
+asac systemctl --user restart $UNITS
 
 say "Liberando as portas no firewall"
 ufw allow "$PORT/tcp" >/dev/null || true
-ufw allow "$PRO_PORT:$((PRO_PORT + 1))/udp" >/dev/null || true
+[ -f "$PRO/server.sh" ] && { ufw allow "$PRO_PORT:$((PRO_PORT + 1))/udp" >/dev/null || true; }
 
 sleep 3
 IP="$(hostname -I | awk '{print $1}')"
@@ -165,6 +168,7 @@ else
 fi
 for S in ac-server:Public ac-pro:"Inter Pro"; do
   UNIT="${S%%:*}"; NAME="${S#*:}"
+  [ "$UNIT" = ac-pro ] && [ ! -f "$PRO/server.sh" ] && continue
   if asac systemctl --user is-active --quiet "$UNIT.service"; then
     echo "Servidor $NAME: ligado."
   else
