@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cria o terceiro servidor: CubeForge | Map Lab (edição cooperativa de mapas, até 8 jogadores).
+# Cria o servidor AC BROS | Map Lab (edição cooperativa de mapas, até 8 jogadores).
 # Usa o servidor ORIGINAL do AssaultCube 1.3.0.2, sem modificação, para não ter problema com o masterserver.
 # Uso (como root):
 #   bash /home/ac/painel/acmod/install-mapas.sh           # cria (ou reconfigura) o Map Lab
@@ -74,9 +74,9 @@ if [ -f "$DEST/config/servercmdline.txt" ]; then
   KEYLINE="$(grep -E '^-Y' "$DEST/config/servercmdline.txt" | grep -v 'AAAAAAAA' | head -1 || true)"
 fi
 {
-  echo "// CubeForge | Map Lab: configurado pelo painel"
-  echo "-n\\f5Cube\\f1Forge \\f4| \\f0Map Lab \\f4NY | \\f2/coop lab_blank"
-  echo "-oWelcome to CubeForge Map Lab! How to build:\\n\\f21) \\f0/coop lab_blank \\f2(empty map) or /coop lab_complex\\n\\f22) Press \\f0E \\f2to start editing\\n\\f23) Save: \\f0/savemap name \\f2then \\f0/sendmap name\\n\\f2Private: \\f0/mastermode 1  \\f3Respect others' work"
+  echo "// AC BROS | Map Lab: configurado pelo painel"
+  echo "-n\\f3AC \\f2BROS \\f5MAP LAB  \\f1NY"
+  echo "-oWelcome to AC BROS Map Lab! How to build:\\n\\f21) \\f0/coop lab_blank \\f2(empty map) or /coop lab_complex\\n\\f22) Press \\f0E \\f2to start editing\\n\\f23) Save: \\f0/savemap name \\f2then \\f0/sendmap name\\n\\f2Private: \\f0/mastermode 1  \\f3Respect others' work"
   echo "-c8"
   echo "-f$PORT"
   # Fora da lista pública de servidores: quem quiser entrar usa /connect IP 28771.
@@ -106,7 +106,7 @@ say "Criando o serviço ac-mapas"
 mkdir -p "$UNITDIR"
 cat > "$UNITDIR/ac-mapas.service" <<'EOF'
 [Unit]
-Description=Servidor AssaultCube (CubeForge Map Lab)
+Description=Servidor AssaultCube (AC BROS Map Lab)
 # Se ligar mais de 20 vezes em 1 hora, para de religar sozinho (evita registrar sem parar no masterserver)
 StartLimitIntervalSec=3600
 StartLimitBurst=20
