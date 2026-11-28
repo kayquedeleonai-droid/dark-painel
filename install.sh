@@ -12,10 +12,37 @@ say()  { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
 fail() { printf '\n\033[1;31mERRO: %s\033[0m\n' "$*"; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "Rode como root (a linha deve terminar em #). Se estiver como '$ACUSER', digite: exit"
-id "$ACUSER" >/dev/null 2>&1 || fail "O usuário '$ACUSER' não existe."
+AC_TARBALL="https://github.com/assaultcube/AC/releases/download/v1.3.0.2/AssaultCube_v1.3.0.2_LockdownEdition_RC1.tar.bz2"
+
+# Máquina nova: cria o usuário, instala o AssaultCube e o firewall básico.
+if ! id "$ACUSER" >/dev/null 2>&1; then
+  say "Máquina nova: criando o usuário '$ACUSER'"
+  command -v cloud-init >/dev/null && cloud-init status --wait >/dev/null 2>&1 || true
+  useradd -m -s /bin/bash "$ACUSER"
+fi
 ACHOME="$(getent passwd "$ACUSER" | cut -d: -f6)"
 ACUID="$(id -u "$ACUSER")"
-[ -f "$ACHOME/server.sh" ] || fail "Não achei $ACHOME/server.sh. O AssaultCube está instalado nesse usuário?"
+if [ ! -f "$ACHOME/server.sh" ]; then
+  say "Instalando o AssaultCube 1.3.0.2 original em $ACHOME"
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq bzip2 curl ufw screen >/dev/null
+  TMPF="$(mktemp --suffix=.tar.bz2)"
+  curl -fsSL -o "$TMPF" "$AC_TARBALL"
+  tar -xjf "$TMPF" -C "$ACHOME"
+  rm -f "$TMPF"
+  mkdir -p "$ACHOME/logs"
+  cat > "$ACHOME/config/servercmdline.txt" <<'EOF'
+// CubeForge | Public: configurado pelo painel
+-n\f3CUBE\f5FORGE \f3PUBLIC\f2 \f5| \f2CTF \f5| \f324\f2/\f37
+-oWelcome to CubeForge! Play fair, respect everyone and have fun. GG!
+-c16
+-mms.cubers.net
+EOF
+  chown -R "$ACUSER:$ACUSER" "$ACHOME"
+  ufw allow OpenSSH >/dev/null
+  ufw allow 28763:28764/udp >/dev/null
+  ufw --force enable >/dev/null
+fi
 DEST="$ACHOME/painel"
 asuser() { sudo -u "$ACUSER" "$@"; }
 asac()   { sudo -u "$ACUSER" XDG_RUNTIME_DIR="/run/user/$ACUID" "$@"; }
@@ -71,7 +98,6 @@ fi
 
 PRO="$ACHOME/pro"
 PRO_PORT=28767
-AC_TARBALL="https://github.com/assaultcube/AC/releases/download/v1.3.0.2/AssaultCube_v1.3.0.2_LockdownEdition_RC1.tar.bz2"
 if [ ! -f "$PRO/server.sh" ]; then
   say "Criando o segundo servidor (CubeForge | Inter Pro) em $PRO"
   mkdir -p "$PRO"
