@@ -52,7 +52,8 @@ restore_server pro "$ACHOME/pro" ac-pro
 for id in mapas 1v1 2v2 3v3; do restore_server "$id" "$ACHOME/$id" "ac-$id"; done
 
 echo "Painel:"
-for f in config.json ranking_links.json ranking_hidden.json; do
+# O login do painel (config.json) fica o desta máquina, criado no instalador.
+for f in ranking_links.json ranking_hidden.json; do
   if [ -f "$WORK/painel/$f" ]; then
     cp -p "$WORK/painel/$f" "$ACHOME/painel/$f"
     chown "$ACUSER:$ACUSER" "$ACHOME/painel/$f"
@@ -72,5 +73,5 @@ PY
   echo "  site.json (endereço trocado para o IP novo)"
 fi
 asac systemctl --user restart ac-painel.service 2>/dev/null || true
-printf '\n\033[1;32mPronto.\033[0m O login do painel voltou a ser o da máquina antiga.\n'
+printf '\n\033[1;32mPronto.\033[0m O login do painel continua o que você criou no instalador.\n'
 echo "Agora cole uma chave NOVA em cada servidor no painel (Configurações)."
