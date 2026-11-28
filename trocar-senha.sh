@@ -12,7 +12,9 @@ from werkzeug.security import generate_password_hash
 p = os.environ["CFG"]
 c = json.load(open(p))
 print("Usuário atual do painel:", c["username"])
-u = input("Novo nome de usuário (Enter para manter " + c["username"] + "): ").strip()
+with open("/dev/tty") as tty:
+    print("Novo nome de usuário (Enter para manter " + c["username"] + "): ", end="", flush=True)
+    u = tty.readline().strip()
 if u:
     c["username"] = u
 while True:
