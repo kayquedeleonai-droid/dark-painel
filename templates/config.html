@@ -9,7 +9,7 @@
 
   <label for="name">Nome do servidor</label>
   <input type="text" id="name" name="name" value="{{ cmd.get('n','') }}" maxlength="100" required>
-  <div class="hint">Clique numa cor para inserir o código dela onde está o cursor. Tudo depois do código fica nessa cor.</div>
+  <div class="hint">Clique numa cor para inserir o código dela onde está o cursor (no nome ou na mensagem de boas-vindas). Tudo depois do código fica nessa cor. Passe o mouse para ver o código e o nome da cor.</div>
   <div class="colors" id="colors"></div>
   <div class="preview" data-ac-preview="name"></div>
 
@@ -60,17 +60,30 @@
 <script>
 const box = document.getElementById("colors");
 const nameInput = document.getElementById("name");
-for (const [code, color] of Object.entries(AC_COLORS)){
-  const b = document.createElement("button");
-  b.type = "button"; b.style.background = color; b.title = "\\f" + code;
-  b.onclick = () => {
-    const s = nameInput.selectionStart ?? nameInput.value.length;
-    const e = nameInput.selectionEnd ?? s;
-    nameInput.value = nameInput.value.slice(0, s) + "\\f" + code + nameInput.value.slice(e);
-    nameInput.focus(); nameInput.selectionStart = nameInput.selectionEnd = s + 3;
-    renderPreviews();
-  };
-  box.appendChild(b);
+const motdInput = document.getElementById("motd");
+let alvo = nameInput;
+[nameInput, motdInput].forEach(el => el && el.addEventListener("focus", () => { alvo = el; }));
+for (const [titulo, codigos] of AC_COLOR_GROUPS){
+  const grupo = document.createElement("div"); grupo.className = "colorgroup";
+  const t = document.createElement("span"); t.className = "colorgroup-t"; t.textContent = titulo;
+  grupo.appendChild(t);
+  for (const code of codigos){
+    const b = document.createElement("button");
+    b.type = "button"; b.style.background = AC_COLORS[code];
+    b.title = "\\f" + code + " · " + AC_COLOR_NAMES[code];
+    b.setAttribute("aria-label", "Inserir \\f" + code + " (" + AC_COLOR_NAMES[code] + ")");
+    b.textContent = code;
+    b.onclick = () => {
+      const el = alvo;
+      const s = el.selectionStart ?? el.value.length;
+      const e = el.selectionEnd ?? s;
+      el.value = el.value.slice(0, s) + "\\f" + code + el.value.slice(e);
+      el.focus(); el.selectionStart = el.selectionEnd = s + 3;
+      renderPreviews();
+    };
+    grupo.appendChild(b);
+  }
+  box.appendChild(grupo);
 }
 </script>
 {% endblock %}

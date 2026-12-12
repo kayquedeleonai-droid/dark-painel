@@ -48,8 +48,11 @@ input[type=text],input[type=password],input[type=number],select,textarea{
   border-radius:9px;padding:10px 12px;font:inherit}
 textarea{font-family:ui-monospace,Consolas,monospace;font-size:13px;min-height:260px}
 input:focus,textarea:focus,select:focus{outline:2px solid rgba(245,179,1,.4);border-color:var(--gold)}
-.colors{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.colors button{width:30px;height:30px;padding:0;border-radius:7px}
+.colors{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.colorgroup{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.colorgroup-t{width:110px;font-size:12px;opacity:.7}
+.colors button{width:30px;height:30px;padding:0;border-radius:7px;font:700 11px ui-monospace,Consolas,monospace;
+  color:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15)}
 .preview{margin-top:10px;background:#000;border-radius:9px;padding:12px 14px;
   font-family:ui-monospace,Consolas,monospace;font-size:16px;font-weight:700;min-height:22px}
 .flash{padding:11px 14px;border-radius:9px;margin-bottom:14px;border:1px solid}

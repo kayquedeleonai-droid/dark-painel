@@ -74,15 +74,34 @@ function toggleMenu(open){
   document.querySelector(".menubtn")?.setAttribute("aria-expanded", on);
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") toggleMenu(false); });
-// Converte os códigos de cor do AssaultCube (\f0 ... \f9) em HTML colorido
-const AC_COLORS = {"0":"#3cdc3c","1":"#4f8fff","2":"#ffdc32","3":"#ff4040","4":"#9a9a9a",
-                   "5":"#ffffff","6":"#8b5a2b","7":"#b01818","8":"#c05cff","9":"#ff9a1f"};
+// Códigos de cor do AssaultCube 1.3 (\f0 ... \f9 e \fA ... \fZ), com os valores exatos do jogo (rendertext.cpp)
+const AC_COLORS = {
+  "0":"#02FF80","1":"#60A0FF","2":"#FFC040","3":"#FF4040","4":"#808080",
+  "5":"#FFFFFF","6":"#603000","7":"#993333","8":"#C040C0","9":"#FF6600",
+  "A":"#FFB7B7","B":"#CC3333","C":"#663333","D":"#F8984E",
+  "E":"#FFFFB7","F":"#CCCC33","G":"#666633","H":"#CCFC58",
+  "I":"#B7FFB7","J":"#33CC33","K":"#336633","L":"#3FFF98",
+  "M":"#B7FFFF","N":"#33CCCC","O":"#336666","P":"#4FCCF8",
+  "Q":"#B7B7FF","R":"#3333CC","S":"#333366","T":"#A049FF",
+  "U":"#FFB7FF","V":"#CC33CC","W":"#663366","X":"#FF01D5",
+  "Y":"#C7D1E2","Z":"#323232"};
+const AC_COLOR_NAMES = {
+  "0":"verde","1":"azul","2":"amarelo","3":"vermelho","4":"cinza","5":"branco","6":"marrom escuro","7":"vermelho escuro","8":"magenta","9":"laranja",
+  "A":"rosa claro","B":"vermelho","C":"vinho escuro","D":"salmão",
+  "E":"amarelo claro","F":"mostarda","G":"oliva escuro","H":"verde-limão",
+  "I":"verde claro","J":"verde","K":"verde escuro","L":"verde menta",
+  "M":"azul gelo","N":"turquesa","O":"azul petróleo","P":"azul céu",
+  "Q":"azul lavanda","R":"azul royal","S":"azul marinho","T":"roxo azulado",
+  "U":"rosa claro","V":"magenta","W":"roxo escuro","X":"pink",
+  "Y":"cinza azulado","Z":"cinza escuro"};
+const AC_COLOR_GROUPS = [["Básicas","0123456789"],["Vermelhos","ABCD"],["Amarelos","EFGH"],["Verdes","IJKL"],
+  ["Azuis e cianos","MNOPQRST"],["Magentas","UVWX"],["Cinzas","YZ"]];
 function acToHtml(s){
   const out = document.createElement("span");
   let color = "#ffffff";
-  const parts = s.split(/(\\f[0-9])/);
+  const parts = s.split(/(\\f[0-9A-Z])/);
   for (const p of parts){
-    const m = p.match(/^\\f([0-9])$/);
+    const m = p.match(/^\\f([0-9A-Z])$/);
     if (m){ color = AC_COLORS[m[1]]; continue; }
     if (!p) continue;
     const sp = document.createElement("span"); sp.style.color = color; sp.textContent = p;
