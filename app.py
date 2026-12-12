@@ -6,6 +6,7 @@ import glob
 import hmac
 import json
 import os
+import threading
 import re
 import secrets
 import subprocess
@@ -82,6 +83,9 @@ with open(CFG_PATH) as f:
 _CFG_LOADED_MTIME = os.path.getmtime(CFG_PATH)
 
 app = Flask(__name__)
+# Recarrega os templates quando o arquivo muda (atualização vale mesmo sem reiniciar)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.jinja_env.auto_reload = True
 app.secret_key = CFG["secret_key"]
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
@@ -840,6 +844,8 @@ def atualizar():
             # reinicia o painel por fora deste processo, depois de responder
             subprocess.Popen(["systemd-run", "--user", "--on-active=2", "--quiet",
                               "systemctl", "--user", "restart", "ac-painel.service"])
+            # garantia: se o systemd-run falhar, o processo sai e o systemd religa (Restart=always)
+            threading.Thread(target=lambda: (time.sleep(3), os._exit(0)), daemon=True).start()
     else:
         res = svc("restart", REPOS[repo]["service"])
         flash(f"{label} atualizado e reiniciado." if res.returncode == 0
