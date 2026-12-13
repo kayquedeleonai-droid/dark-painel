@@ -20,6 +20,10 @@ static int cfheadshots[CF_MAXCN];
 static int cfcaprun_cn = -1, cfcaprun = 0;
 static bool cfsummarydone = false;
 
+// Som para todos: as falas que já vêm no jogo (voicecom). Toca sem posição, como as falas de rádio,
+// e respeita quem desligou as falas (/voicecomsounds 0).
+static void cfsound(int snd) { sendf(-1, 1, "ri2", SV_VOICECOM, snd); }
+
 static void cfstreak_reset(int cn)
 {
     if(cn < 0 || cn >= CF_MAXCN) return;
@@ -73,6 +77,7 @@ static void cfkill(client *target, client *actor, bool tk, bool suic, int gun, b
         cfcarrierkills[acn]++;
         formatstring(msg)("\f1[FLAG] \f5%s \f1took down the flag carrier \f5%s\f1!", actor->name, target->name);
         sendservmsg(msg);
+        cfsound(S_ENEMYDOWN);
     }
 
     // sequência sem morrer
@@ -81,6 +86,7 @@ static void cfkill(client *target, client *actor, bool tk, bool suic, int gun, b
     {
         formatstring(msg)("\f3[KILLSTREAK] \f5%s %s \f5with %d kills!", actor->name, cfstreak_title(n), n);
         sendservmsg(msg);
+        if(n >= 5) cfsound(S_AWESOME1);
     }
 
     // abates rápidos
@@ -100,6 +106,7 @@ static void cfkill(client *target, client *actor, bool tk, bool suic, int gun, b
     {
         formatstring(msg)("\f5%s\f5: %s\f5!", actor->name, m);
         sendservmsg(msg);
+        cfsound(cfmulti[acn] == 2 ? S_NICESHOT : S_AWESOME2);
     }
 }
 
@@ -118,6 +125,7 @@ static void cfflag(int actor, int message)
         else if(cfcaprun >= 2) formatstring(msg)("\f1[FLAG] \f5%s \f1has scored \f5%d \f1flags in a row!", c.name, cfcaprun);
         else return;
         sendservmsg(msg);
+        if(cfcaprun == 3) cfsound(S_WEDIDIT);
     }
     else if(message == FM_RETURN) cfreturns[actor]++;
 }
