@@ -16,6 +16,7 @@ static int cfgun[CF_MAXCN][CF_NGUNS];
 static int cfcaps[CF_MAXCN];
 static int cfreturns[CF_MAXCN];
 static int cfcarrierkills[CF_MAXCN];
+static int cfheadshots[CF_MAXCN];
 static int cfcaprun_cn = -1, cfcaprun = 0;
 static bool cfsummarydone = false;
 
@@ -23,7 +24,7 @@ static void cfstreak_reset(int cn)
 {
     if(cn < 0 || cn >= CF_MAXCN) return;
     cfstreak[cn] = 0; cfmulti[cn] = 0; cflastkill[cn] = -100000;
-    cfkills[cn] = cfdeaths[cn] = cfcaps[cn] = cfreturns[cn] = cfcarrierkills[cn] = 0;
+    cfkills[cn] = cfdeaths[cn] = cfcaps[cn] = cfreturns[cn] = cfcarrierkills[cn] = cfheadshots[cn] = 0;
     loopi(CF_NGUNS) cfgun[cn][i] = 0;
     if(cfcaprun_cn == cn) { cfcaprun_cn = -1; cfcaprun = 0; }
 }
@@ -46,7 +47,7 @@ static const char *cfstreak_title(int n)
     return "\f2is on a KILLING SPREE";
 }
 
-static void cfkill(client *target, client *actor, bool tk, bool suic, int gun, int targethasflag)
+static void cfkill(client *target, client *actor, bool tk, bool suic, int gun, bool gib, int targethasflag)
 {
     int tcn = target->clientnum, acn = actor->clientnum;
     if(tcn < 0 || tcn >= CF_MAXCN || acn < 0 || acn >= CF_MAXCN) return;
@@ -66,6 +67,7 @@ static void cfkill(client *target, client *actor, bool tk, bool suic, int gun, i
 
     cfkills[acn]++;
     if(gun >= 0 && gun < CF_NGUNS) cfgun[acn][gun]++;
+    if(gib && gun == GUN_SNIPER) cfheadshots[acn]++; // no AC, "gib" de sniper é headshot
     if(targethasflag >= 0)
     {
         cfcarrierkills[acn]++;
@@ -175,6 +177,7 @@ static void cfsummary()
         formatstring(msg)("\f4Best K/D: \f5%s \f4(%d.%02d)", clients[bkd]->name, bkdv / 100, bkdv % 100);
         sendservmsg(msg);
     }
+    cfline("Most headshots", cfheadshots, "headshots");
     cfline("Most flags", cfcaps, "flags");
     cfline("Most returns", cfreturns, "returns");
     cfline("Flag carriers killed", cfcarrierkills, "kills");
@@ -187,6 +190,14 @@ static void cfsummary()
         string label;
         formatstring(label)("Most %s kills", gunname[j]);
         cfline(label, g, "kills");
+    }
+
+    // resumo pessoal: cada jogador vê só o dele
+    loopv(clients) if(valid_client(i) && i < CF_MAXCN && (cfkills[i] || cfdeaths[i] || cfcaps[i]))
+    {
+        formatstring(msg)("\f2Your match: \f5%d \f2kills, \f5%d \f2deaths, \f5%d \f2headshots, \f5%d \f2flags, \f5%d \f2damage",
+            cfkills[i], cfdeaths[i], cfheadshots[i], cfcaps[i], clients[i]->state.enemyfire);
+        sendservmsg(msg, i);
     }
 }
 // Boas-vindas com o nome do jogador, só para ele, 4 s depois de entrar (antes disso o jogo ainda está carregando o mapa)

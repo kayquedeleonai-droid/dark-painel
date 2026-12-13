@@ -25,7 +25,7 @@ rep("void flagaction(int flag, int action, int actor)\n",
     inc + "void flagaction(int flag, int action, int actor)\n")
 rep("        sendf(-1, 1, \"ri5\", gib ? SV_GIBDIED : SV_DIED, target->clientnum, actor->clientnum, actor->state.frags, gun);\n",
     "        sendf(-1, 1, \"ri5\", gib ? SV_GIBDIED : SV_DIED, target->clientnum, actor->clientnum, actor->state.frags, gun);\n"
-    "        cfkill(target, actor, tk, suic, gun, targethasflag);\n")
+    "        cfkill(target, actor, tk, suic, gun, gib, targethasflag);\n")
 rep("    if(valid_client(actor))\n    {\n        client &c = *clients[actor];\n        switch(message)\n",
     "    cfflag(actor, message);\n    if(valid_client(actor))\n    {\n        client &c = *clients[actor];\n        switch(message)\n")
 rep("        sg->interm = sg->gamemillis + 10000;\n        demorecord_beginintermission();\n",
