@@ -87,18 +87,26 @@ if ! make -C "$SRC" server -j"$(nproc)" >"$WORK/build.log" 2>&1; then
   fail "A compilação falhou. Nada foi trocado nos servidores."
 fi
 
+# texto das boas-vindas individuais (pode editar quando quiser; vale na próxima entrada, sem reiniciar)
+JM_ANTIGO='\fMMerry Christmas \f5and \f2Happy New Year \f5from \fMFrozen Cube\f5, \f2{name}\f5!
+\f4Kill streaks, flag alerts and a match summary are ON.'
+JM_PADRAO='\fMMerry Christmas \f5and \f2Happy New Year \f5from \fMFrozen Cube\f5, \f2{name}\f5!
+?ranked \f5You are \f2#{rank} \f5of {total} \f4| \f0K {kills} \f3D {deaths} \f2K/D {kd} \f4| \f1{played} played
+?new \f4Play {togo} more minutes to enter the ranking.
+\f4Kill streaks, flag alerts and a match summary are ON.'
+
 # instala e reinicia todos, depois confere cada um
 for id in "${IDS[@]}"; do
   DEST="$(dest_of "$id")"
   install -o "$ACUSER" -g "$ACUSER" -m 755 "$SRC/ac_server" "$DEST/bin_unix/native_server"
   # texto das boas-vindas individuais (pode editar quando quiser; vale na próxima entrada, sem reiniciar)
   mkdir -p "$DEST/config"
-  if [ ! -f "$DEST/config/joinmessage.txt" ]; then
-    cat > "$DEST/config/joinmessage.txt" <<'TXT'
-\fMMerry Christmas \f5and \f2Happy New Year \f5from \fMFrozen Cube\f5, \f2{name}\f5!
-\f4Kill streaks, flag alerts and a match summary are ON.
-TXT
-    chown "$ACUSER:$ACUSER" "$DEST/config/joinmessage.txt"
+  JM="$DEST/config/joinmessage.txt"
+  # texto antigo, sem rank: troca pelo novo (texto editado à mão fica como está)
+  if [ -f "$JM" ] && [ "$(md5sum < "$JM" | cut -c1-32)" = "$(printf '%s\n' "$JM_ANTIGO" | md5sum | cut -c1-32)" ]; then rm -f "$JM"; fi
+  if [ ! -f "$JM" ]; then
+    printf '%s\n' "$JM_PADRAO" > "$JM"
+    chown "$ACUSER:$ACUSER" "$JM"
   fi
   restart "$id"
   say "$(name_of "$id") reiniciado com as mensagens."

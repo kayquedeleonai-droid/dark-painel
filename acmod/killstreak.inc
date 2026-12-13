@@ -211,18 +211,36 @@ static void cfwelcome(int cn)
     if(!cfwelcome_at[cn]) cfwelcome_at[cn] = 1;
 }
 
-// Texto em config/joinmessage.txt (uma mensagem por linha, até 5; {name} vira o nome do jogador).
-// O arquivo é lido a cada entrada, então dá para trocar o texto sem reiniciar o servidor.
+// Rank igual ao do painel: pontos por minuto ativo (estatísticas que o próprio servidor guarda em
+// config/servervita.cfg), só quem jogou pelo menos 10 minutos.
+#define CFW_MINMINUTES 10
+static double cfw_skill(const int *vs)
+{
+    if(vs[VS_MINUTESACTIVE] <= 0) return 0;
+    double pos = vs[VS_FRAGS] * 100.0 + vs[VS_DAMAGE] * 2.0 + vs[VS_FLAGS] * 10.0;
+    double neg = vs[VS_DEATHS] * 50.0 + vs[VS_FRIENDLYDAMAGE] * 3.0 + vs[VS_ANTIFLAGS] * 15.0 + vs[VS_TKS] * 100.0 + vs[VS_SUICIDES] * 100.0;
+    return floor((pos - neg) / vs[VS_MINUTESACTIVE] + 0.5);
+}
+
+// Texto em config/joinmessage.txt (uma mensagem por linha, até 6). O arquivo é lido a cada entrada,
+// então dá para trocar o texto sem reiniciar o servidor.
+// Trocas: {name} {rank} {total} {kills} {deaths} {kd} {flags} {played} {togo}
+// Linha que começa com "?ranked " só aparece para quem já está no ranking;
+// "?new " só para quem ainda não está (menos de 10 minutos jogados).
 static void cfwelcome_send(int cn)
 {
+    if(!valid_client(cn)) return;
+    client *cl = clients[cn];
     static const char *padrao[] = {
-        "\fMMerry Christmas \f5and \f2Happy New Year \f5from \fMFrozen Cube\f5, \f2{name}\f5!",
-        "\f4Kill streaks, flag alerts and a match summary are ON.", NULL };
-    char linhas[5][260]; int n = 0;
+        "\\fMMerry Christmas \\f5and \\f2Happy New Year \\f5from \\fMFrozen Cube\\f5, \\f2{name}\\f5!",
+        "?ranked \\f5You are \\f2#{rank} \\f5of {total} \\f4| \\f0K {kills} \\f3D {deaths} \\f2K/D {kd} \\f4| \\f1{played} played",
+        "?new \\f4Play {togo} more minutes to enter the ranking.",
+        "\\f4Kill streaks, flag alerts and a match summary are ON.", NULL };
+    char linhas[6][260]; int n = 0;
     FILE *f = fopen("config/joinmessage.txt", "r");
     if(f)
     {
-        while(n < 5 && fgets(linhas[n], sizeof(linhas[n]), f))
+        while(n < 6 && fgets(linhas[n], sizeof(linhas[n]), f))
         {
             char *e = linhas[n] + strlen(linhas[n]);
             while(e > linhas[n] && (e[-1] == '\n' || e[-1] == '\r')) *--e = 0;
@@ -230,15 +248,59 @@ static void cfwelcome_send(int cn)
         }
         fclose(f);
     }
-    if(!f) for(; padrao[n] && n < 5; n++) copystring(linhas[n], padrao[n], sizeof(linhas[n]));
+    if(!f) for(; padrao[n] && n < 6; n++) copystring(linhas[n], padrao[n], sizeof(linhas[n]));
+
+    // estatísticas e rank
+    const vita_s *me = cl->vita;
+    int vk = 0, vd = 0, vf = 0, mins = 0, rank = 0, total = 0;
+    if(me)
+    {
+        const int *vs = me->vs;
+        vk = vs[VS_FRAGS]; vd = vs[VS_DEATHS]; vf = vs[VS_FLAGS]; mins = vs[VS_MINUTESACTIVE];
+        if(mins >= CFW_MINMINUTES)
+        {
+            double mys = cfw_skill(vs);
+            int better = 0;
+            enumeratekt(vitas, uchar32, k, vita_s, v,
+            {
+                if(v.vs[VS_MINUTESACTIVE] < CFW_MINMINUTES) continue;
+                total++;
+                if(&v == me) continue;
+                double sk = cfw_skill(v.vs);
+                if(sk > mys || (sk == mys && v.vs[VS_FRAGS] > vs[VS_FRAGS])) better++;
+            });
+            rank = better + 1;
+        }
+    }
+    string t_rank, t_total, t_kills, t_deaths, t_kd, t_flags, t_played, t_togo;
+    formatstring(t_rank)("%d", rank); formatstring(t_total)("%d", total);
+    formatstring(t_kills)("%d", vk); formatstring(t_deaths)("%d", vd); formatstring(t_flags)("%d", vf);
+    formatstring(t_kd)("%.2f", vd ? (double)vk / vd : (double)vk);
+    if(mins >= 60) formatstring(t_played)("%dh%02d", mins / 60, mins % 60); else formatstring(t_played)("%d min", mins);
+    formatstring(t_togo)("%d", CFW_MINMINUTES - mins > 0 ? CFW_MINMINUTES - mins : 0);
+    const char *keys[] = { "{name}", "{rank}", "{total}", "{kills}", "{deaths}", "{kd}", "{flags}", "{played}", "{togo}" };
+    const char *vals[] = { cl->name, t_rank, t_total, t_kills, t_deaths, t_kd, t_flags, t_played, t_togo };
+
     loopj(n)
     {
+        const char *p = linhas[j];
+        if(!strncmp(p, "?ranked ", 8)) { if(!rank) continue; p += 8; }
+        else if(!strncmp(p, "?new ", 5)) { if(rank) continue; p += 5; }
         string msg; int o = 0;
-        for(const char *p = linhas[j]; *p && o < MAXSTRLEN - 1; )
+        while(*p && o < MAXSTRLEN - 1)
         {
-            if(p[0] == '\\' && p[1] == 'f') { msg[o++] = '\f'; p += 2; } // "\f3" escrito no arquivo vira código de cor
-            else if(!strncmp(p, "{name}", 6)) { for(const char *q = clients[cn]->name; *q && o < MAXSTRLEN - 1; ) msg[o++] = *q++; p += 6; }
-            else msg[o++] = *p++;
+            if(p[0] == '\\' && p[1] == 'f') { msg[o++] = '\f'; p += 2; continue; } // "\f3" escrito no arquivo vira código de cor
+            bool troca = false;
+            loopk(9)
+            {
+                int kl = (int)strlen(keys[k]);
+                if(!strncmp(p, keys[k], kl))
+                {
+                    for(const char *q = vals[k]; *q && o < MAXSTRLEN - 1; ) msg[o++] = *q++;
+                    p += kl; troca = true; break;
+                }
+            }
+            if(!troca) msg[o++] = *p++;
         }
         msg[o] = 0;
         sendservmsg(msg, cn);
