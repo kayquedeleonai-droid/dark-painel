@@ -33,7 +33,11 @@ rep("        sg->interm = sg->gamemillis + 10000;\n        demorecord_begininter
 rep("void startgame(const char *newname, int newmode, int newtime, bool notify)\n{\n",
     "void startgame(const char *newname, int newmode, int newtime, bool notify)\n{\n    cfstreak_reset_all();\n")
 rep("    client &c = *clients[n];\n    c.state.lastdisc = servmillis;\n",
-    "    client &c = *clients[n];\n    c.state.lastdisc = servmillis;\n    cfstreak_reset(n);\n")
+    "    client &c = *clients[n];\n    c.state.lastdisc = servmillis;\n    cfstreak_reset(n);\n    cfwelcome_cancel(n);\n")
+rep("        sendinitclient(*cl);\n        if(clientrole != CR_DEFAULT) changeclientrole(sender, clientrole, NULL, true);\n",
+    "        sendinitclient(*cl);\n        if(clientrole != CR_DEFAULT) changeclientrole(sender, clientrole, NULL, true);\n        cfwelcome(sender);\n")
+rep("    if(!sg->sispaused) sg->gamemillis += diff;\n    servmillis = nextmillis;\n",
+    "    if(!sg->sispaused) sg->gamemillis += diff;\n    servmillis = nextmillis;\n    cfwelcome_tick();\n")
 open(p, "w", encoding="latin-1").write(s)
 
 # Versão oficial: sem isto o código compila como "versão de desenvolvimento", que fala com o masterserver

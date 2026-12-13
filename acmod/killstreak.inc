@@ -27,6 +27,7 @@ static void cfstreak_reset(int cn)
     loopi(CF_NGUNS) cfgun[cn][i] = 0;
     if(cfcaprun_cn == cn) { cfcaprun_cn = -1; cfcaprun = 0; }
 }
+static void cfwelcome_cancel(int cn);
 
 static void cfstreak_reset_all()
 {
@@ -186,6 +187,29 @@ static void cfsummary()
         string label;
         formatstring(label)("Most %s kills", gunname[j]);
         cfline(label, g, "kills");
+    }
+}
+// Boas-vindas com o nome do jogador, só para ele, 4 s depois de entrar (antes disso o jogo ainda está carregando o mapa)
+static int cfwelcome_at[CF_MAXCN];
+static void cfwelcome_cancel(int cn) { if(cn >= 0 && cn < CF_MAXCN) cfwelcome_at[cn] = 0; }
+
+static void cfwelcome(int cn)
+{
+    if(cn < 0 || cn >= CF_MAXCN) return;
+    cfwelcome_at[cn] = servmillis + 4000;
+    if(!cfwelcome_at[cn]) cfwelcome_at[cn] = 1;
+}
+
+static void cfwelcome_tick()
+{
+    loopi(CF_MAXCN) if(cfwelcome_at[i] && servmillis - cfwelcome_at[i] >= 0)
+    {
+        cfwelcome_at[i] = 0;
+        if(!valid_client(i)) continue;
+        string msg;
+        formatstring(msg)("\f5Welcome to \f3AC \f2BROS\f5, \f2%s\f5! Play fair and have fun.", clients[i]->name);
+        sendservmsg(msg, i);
+        sendservmsg("\f4Kill streaks, flag alerts and a match summary are ON.", i);
     }
 }
 // ===== fim AC BROS =====
