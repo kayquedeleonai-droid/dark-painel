@@ -64,6 +64,14 @@ if ! make -C "$SRC" server -j"$(nproc)" >"$WORK/build.log" 2>&1; then
 fi
 
 install -o "$ACUSER" -g "$ACUSER" -m 755 "$SRC/ac_server" "$DEST/bin_unix/native_server"
+# texto das boas-vindas individuais (pode editar quando quiser; vale na próxima entrada, sem reiniciar)
+if [ ! -f "$DEST/config/joinmessage.txt" ]; then
+  cat > "$DEST/config/joinmessage.txt" <<'TXT'
+\fMMerry Christmas \f5and \f2Happy New Year \f5from \fMFrozen Cube\f5, \f2{name}\f5!
+\f4Kill streaks, flag alerts and a match summary are ON.
+TXT
+  chown "$ACUSER:$ACUSER" "$DEST/config/joinmessage.txt"
+fi
 # o systemd zera o console.log a cada início do servidor, então tudo nele é da execução nova
 novo() { cat "$LOG" 2>/dev/null || true; }
 restart

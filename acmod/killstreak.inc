@@ -211,16 +211,47 @@ static void cfwelcome(int cn)
     if(!cfwelcome_at[cn]) cfwelcome_at[cn] = 1;
 }
 
+// Texto em config/joinmessage.txt (uma mensagem por linha, até 5; {name} vira o nome do jogador).
+// O arquivo é lido a cada entrada, então dá para trocar o texto sem reiniciar o servidor.
+static void cfwelcome_send(int cn)
+{
+    static const char *padrao[] = {
+        "\fMMerry Christmas \f5and \f2Happy New Year \f5from \fMFrozen Cube\f5, \f2{name}\f5!",
+        "\f4Kill streaks, flag alerts and a match summary are ON.", NULL };
+    char linhas[5][260]; int n = 0;
+    FILE *f = fopen("config/joinmessage.txt", "r");
+    if(f)
+    {
+        while(n < 5 && fgets(linhas[n], sizeof(linhas[n]), f))
+        {
+            char *e = linhas[n] + strlen(linhas[n]);
+            while(e > linhas[n] && (e[-1] == '\n' || e[-1] == '\r')) *--e = 0;
+            if(linhas[n][0]) n++;
+        }
+        fclose(f);
+    }
+    if(!f) for(; padrao[n] && n < 5; n++) copystring(linhas[n], padrao[n], sizeof(linhas[n]));
+    loopj(n)
+    {
+        string msg; int o = 0;
+        for(const char *p = linhas[j]; *p && o < MAXSTRLEN - 1; )
+        {
+            if(p[0] == '\\' && p[1] == 'f') { msg[o++] = '\f'; p += 2; } // "\f3" escrito no arquivo vira código de cor
+            else if(!strncmp(p, "{name}", 6)) { for(const char *q = clients[cn]->name; *q && o < MAXSTRLEN - 1; ) msg[o++] = *q++; p += 6; }
+            else msg[o++] = *p++;
+        }
+        msg[o] = 0;
+        sendservmsg(msg, cn);
+    }
+}
+
 static void cfwelcome_tick()
 {
     loopi(CF_MAXCN) if(cfwelcome_at[i] && servmillis - cfwelcome_at[i] >= 0)
     {
         cfwelcome_at[i] = 0;
         if(!valid_client(i)) continue;
-        string msg;
-        formatstring(msg)("\f5Welcome to \f3AC \f2BROS\f5, \f2%s\f5! Play fair and have fun.", clients[i]->name);
-        sendservmsg(msg, i);
-        sendservmsg("\f4Kill streaks, flag alerts and a match summary are ON.", i);
+        cfwelcome_send(i);
     }
 }
 // ===== fim AC BROS =====
