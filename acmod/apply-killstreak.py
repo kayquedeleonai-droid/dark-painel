@@ -8,13 +8,13 @@ src = sys.argv[1]
 here = os.path.dirname(os.path.abspath(__file__))
 p = os.path.join(src, "server.cpp")
 s = open(p, encoding="latin-1").read()
-if "AC BROS: mensagens de sequência" in s:
-    print("já aplicado")
-    sys.exit(0)
+ja = "AC BROS: mensagens de sequência" in s
 inc = open(os.path.join(here, "killstreak.inc"), encoding="utf-8").read()
 
 
 def rep(old, new):
+    if ja:
+        return
     global s
     if s.count(old) != 1:
         sys.exit("trecho não encontrado (ou repetido): " + old[:70])
@@ -31,4 +31,15 @@ rep("void startgame(const char *newname, int newmode, int newtime, bool notify)\
 rep("    client &c = *clients[n];\n    c.state.lastdisc = servmillis;\n",
     "    client &c = *clients[n];\n    c.state.lastdisc = servmillis;\n    cfstreak_reset(n);\n")
 open(p, "w", encoding="latin-1").write(s)
+
+# Versão oficial: sem isto o código compila como "versão de desenvolvimento", que fala com o masterserver
+# na porta 28758 e com a versão -1302. O masterserver não atende nessa porta ("could not connect").
+# Com PRODUCTION fica igual ao servidor oficial: porta 28760 e versão 1302.
+h = os.path.join(src, "cube.h")
+c = open(h, encoding="latin-1").read()
+if "\n#define PRODUCTION\n" not in c:
+    if c.count("//#define PRODUCTION\n") != 1:
+        sys.exit("não achei //#define PRODUCTION no cube.h")
+    c = c.replace("//#define PRODUCTION\n", "#define PRODUCTION\n")
+    open(h, "w", encoding="latin-1").write(c)
 print("ok")
