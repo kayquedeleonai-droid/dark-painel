@@ -51,6 +51,7 @@ for id in public 1v1 2v2 3v3; do
   # o usuário precisa conseguir entrar na pasta e ler os arquivos (que já são legíveis por todos)
   chmod o+rx "$src"
   grep -q " $dst " /etc/fstab || echo "$src $dst none bind,ro 0 0" >> /etc/fstab
+  systemctl daemon-reload 2>/dev/null || true
   mountpoint -q "$dst" || mount "$dst"
   echo "   $id: $src -> /logs/$id"
 done
